@@ -3,11 +3,11 @@
 Here you will find the tutorials and documentation of Captal and its submodules.
 
 ## Captal is composed of 5 modules:
-    Captal foundation: A header-only standard-compliant library that serve as a base of all other modules.
-    Apyre: A windowing and input management library built on SDL2.
-    Swell: An audio playback and spacialization library built on Portaudio and other libraries for audio files decoding.
-    Tephra: A low-level GPU API based on Vulkan.
-    Captal: The actual game engine, depends of the 4 other modules.
+* Captal foundation: A header-only standard-compliant library that serve as a base of all other modules.
+* Apyre: A windowing and input management library built on SDL2.
+* Swell: An audio playback and spacialization library built on Portaudio and other libraries for audio files decoding.
+* Tephra: A low-level GPU API based on Vulkan.
+* Captal: The actual game engine, depends of the 4 other modules.
 
 ## Tutorials
 
