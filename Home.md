@@ -1,5 +1,7 @@
 # Welcome to the Captal Engine wiki!
 
+**The wiki is absolutely not finished, yet. For now the best example is the file [captal/main.cpp](https://github.com/Alairion/captal-engine/blob/master/captal/main.cpp)**
+
 Here you will find the tutorials and documentation of Captal and its submodules.
 
 ## Captal is composed of 5 modules:
