@@ -211,7 +211,7 @@ Defined in <captal_foundation/version.hpp>
 
 # Stack allocator
 
-Defined in <captal_foundation/version.hpp>
+Defined in <captal_foundation/stack_allocator.hpp>
 
 TODO
 
