@@ -5,6 +5,10 @@ Unlike Vulkan, in Tephra all memory allocations, both CPU and GPU allocations, a
 All Vulkan commands (`VkCmdXXX`) have an equivalent in Tephra (`tph::cmd::xxx`), same goes for a lot of "info" structures used to construct objects.  
 Initialization is one of the most simplified thing in Tephra (compared to Vulkan), and combined with all other simplifications, you can get a hello triangle in about 100 lines of code (instead of about 1000 lines).
 
+# Vulkan compatibility
+
+`tph::underlying_cast<VkHandleType>(object)`
+
 # Initialization
 
 There are 3 classes to perform the initialization: `tph::application` (contains the Vulkan instance), `tph::physical_device` and `tph::renderer` (the Vulkan device and memory allocator).
