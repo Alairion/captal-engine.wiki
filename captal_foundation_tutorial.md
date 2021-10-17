@@ -112,3 +112,77 @@ mat[x][x] = point[x];
 mat[y][y] = point[y];
 mat[z][z] = point[z];
 ```
+
+# Encoding 
+
+Defined in <captal_foundation/encoding.hpp>  
+Captal foundation contains a encoding module, it defines a set of classes and functions to perform encoding conversion between, most time, different Unicode standard. 
+
+## Encoding concept
+
+Encodings are represented by type that defines a specific set of static members, the concept is defined as:
+```cpp
+template<typename T>
+concept encoding = requires(typename T::char_type* it, codepoint_t code)
+{
+    typename T::char_type;
+    {T::decode(it, it, code)} -> std::convertible_to<typename T::char_type*>;
+    {T::encode(code, it)} -> std::convertible_to<typename T::char_type*>;
+    {T::next(it, it)} -> std::convertible_to<typename T::char_type*>;
+    {T::count(it, it)} -> std::convertible_to<std::size_t>;
+    {T::max_char_length()} noexcept -> std::convertible_to<std::size_t>;
+};
+```
+
+`codepoint_t` is an alias of `char32_t`.  
+This concept means that an encoding is a type, that defines a char_type and has 5 member functions: 
+* `decode` converts the input text to a single Unicode codepoint. It takes a input range (pair of input iterators) that represent the text to decode and write the result in the last (output) parameter. It returns an iterator one past the last consumed input value.
+* `encode` converts the input Unicode codepoint to its representation in the encoding. It takes a codepoint and an output iterator. It returns an iterator one past the last output value.
+* `next` consume input until it reach the beginning of the next Unicode codepoint and returns an iterator to it.
+* `count` counts the number of Unicode codepoints in the given sequence.
+* `max_char_length` returns the maximum number of values used by the encoding to represent a codepoint (Example: 2 for UTF-16).
+
+## Available encoding
+
+This modules defines the following encoding: `cpt::utf8`, `cpt::utf16`, `cpt::utf32`, `cpt::narrow`, `cpt::wide` , `cpt::latin1`.
+Their `decode`, `encode`, `next` and `count` works as you may think they do, but here is a table with their specific constants: 
+| Encoding      | `char_type` | `max_char_length` | Note |
+| :-----------: | :---------: | :---------------: | ---- | 
+| `cpt::utf8`   | `char8_t`   | 4                 | Only support the valid 4 values codepoints, even if it theoretically support up to 6 values
+| `cpt::utf16`  | `char16_t`  | 2                 | 
+| `cpt::utf32`  | `char32_t`  | 1                 | UTF-32 are codepoints, this is an "identity" encoding
+| `cpt::narrow` | `char`      | 4                 | **Same as `cpt::utf8`** except that it has `char` as `char_type`
+| `cpt::wide`   | `wchar_t`   | 2 or 1            | Either the **same as `cpt::utf16` or `cpt::utf32`** (depending of the size of `wchar_t`) except that it has `wchar_t` as `char_type`
+| `cpt::latin1` | `char`      | 1                 | Sometimes useful, codepoints outside the valid Latin-1 range are replaces by `'\0'`
+
+## Char type to encoding
+
+`char_encoding_t<T>` define a type for each 5 native char types:
+
+| `T`        | `char_encoding_t<T>` |
+| :--------: | :------------------: | 
+| `char8_t`  | `cpt::utf8`          | 
+| `char16_t` | `cpt::utf16`         | 
+| `char32_t` | `cpt::utf32`         | 
+| `char`     | `cpt::narrow`        | 
+| `wchar_t`  | `cpt::wide`          |
+
+## Helper functions
+
+Most times, you will not use encodings directly because there are some helper functions and classes for that.
+
+#### Conversion functions
+
+There is 4 conversion functions: `cpt::convert<In, Out>(begin, end, output)`, `cpt::convert<In, Out>(string)`, `cpt::convert_to<Out>(begin, end, output)` and `cpt::convert_to<Out>(string)`.  
+
+`cpt::convert` takes the two encodings as template parameters and takes either a pair of input iterators or a string (i.e. an input range). By default `cpt::convert<In, Out>(string)` returns a `std::basic_string<typename Out::char_type>`.  
+`cpt::convert_to` does the same, except that `In` encoding is deduced using `cpt::char_encoding_t` as described above.
+ 
+#### Transformation functions
+
+There is 4 transformation functions: `cpt::to_lower<Encoding>(begin, end, output)`, `cpt::to_lower<Encoding>(string)`, `cpt::to_upper<Encoding>(begin, end, output)` and `cpt::to_upper<Encoding>(string)`.  They work the same as conversion functions, except that they transform characters to their upper or lower alternatives. Note that this functions support most Latin characters but not all (example: one exception is the German `ß` that is not handled).
+
+## Decoding iterator
+
+This module defines a specific iterator, `cpt::decoder_iterator` that can be used to examine a codepoint sequence without performing any memory allocation. You can construct a `cpt::decoder_iterator` directly with an encoding and a pair of iterator, or use on of `decode<Encoding>(begin, end)`, `decode<Encoding>(range)`.  
+`cpt::decoder_iterator` defines `begin` and `end` functions, so it can be used on range-for loops. The `value_type` of this input iterator is `cpt::codepoint_t` which is a `char32_t`. Example `for(auto codepoint : cpt::decode<cpt::utf8>(string)) ...`.
