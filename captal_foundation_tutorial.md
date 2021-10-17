@@ -186,3 +186,41 @@ There is 4 transformation functions: `cpt::to_lower<Encoding>(begin, end, output
 
 This module defines a specific iterator, `cpt::decoder_iterator` that can be used to examine a codepoint sequence without performing any memory allocation. You can construct a `cpt::decoder_iterator` directly with an encoding and a pair of iterator, or use on of `decode<Encoding>(begin, end)`, `decode<Encoding>(range)`.  
 `cpt::decoder_iterator` defines `begin` and `end` functions, so it can be used on range-for loops. The `value_type` of this input iterator is `cpt::codepoint_t` which is a `char32_t`. Example `for(auto codepoint : cpt::decode<cpt::utf8>(string)) ...`.
+
+# Enums operations
+
+Defined in <captal_foundation/enum_operations.hpp>  
+
+`cpt::foundation::enum_operations` namespace defines global `&`, `|`, `~`, `&=` and `|=` operators that is only defined if `cpt::enable_enum_operations<T>::value` is `true`. The namespace `cpt::foundation::enum_operations` must be imported with `using` to access the operators.  
+The advantage of this technique, is that only enums that are designed to be used as bitfields support these operations.
+
+# Optional ref
+
+Defined in <captal_foundation/optional_ref.hpp>  
+
+`cpt::foundation::optional_ref<T>` is an helper type that you will see as parameter in some functions. It is a copiable, non-mutable, potentially null reference. You have the `cpt::nullref` tag to construct a null `optional_ref`. `optional_ref` can be constructed with a `std::optional<T>`, in which case it will be either null or it will refer to the optional value. It has the following operators: `operator bool`, `operator value_type&`, unary `&`, unary `*`, `->` and has the following member functions: `has_value` and `value`.  
+`cpt::foundation::[c]ref` functions construct an `optional_ref` (it is `std::[c]ref` equivalent).
+
+# Version
+
+Defined in <captal_foundation/version.hpp>  
+
+`cpt::foundation::version` is a structure that contains `major` (`uint16_t`), `minor` (`uint16_t`) and `patch` (`uint32_t`). 
+`cpt::version` is comparable. 
+`cpt::pack_version` and `cpt::unpack_version` functions convert a version to a `uint64_t` and vice-versa.
+
+# Stack allocator
+
+Defined in <captal_foundation/version.hpp>
+
+TODO
+
+# Utilities
+
+Defined in <captal_foundation/utility.hpp>  
+
+This file only defines one function `cpt::foundation::read_file<Container>(path)` that read the whole file and returns it in the specified container.
+
+Defined in <captal_foundation/base.hpp> 
+
+This file defines 3 functions `align_down(value, align)`, `align_up(value, align)` and `bswap(value)`. `bswap` is defined for all `uintX_t` and all enum classes with unsigned underlying type.
