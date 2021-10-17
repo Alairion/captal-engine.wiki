@@ -49,7 +49,7 @@ Here is a list of all vecs typedefs:
 | `vec4i`   | `vec<std::int32_t, 4>`
 | `vec4u`   | `vec<std::uint32_t, 4>`
 
-## Matrix
+## Matrices
 
 #### Overview
 
