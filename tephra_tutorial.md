@@ -7,7 +7,44 @@ Initialization is one of the most simplified thing in Tephra (compared to Vulkan
 
 # Vulkan compatibility
 
-`tph::underlying_cast<VkHandleType>(object)`
+#### The `tph::vulkan` namespace
+
+The `tph::vulkan` namespace contains, among other things, RAII capsules for Vulkan's handles. The capsules have the same name (but lower_cased) as the Vulkan's handles (example: `VkCommandBuffer` -> `tph::vulkan::command_buffer`). The capsules store a handle but also what is required to release them (most times a `VkDevice` or a `VkInstance`, but for command buffers also a `VkCommandPool`, ...).   
+Here is a table with all capsules and what they store:
+
+| Capsule                              | Vulkan handle              | Additionnal Content |
+| :----------------------------------: | :------------------------: | :-----------------: |
+| `tph::vulkan::instance`              | `VkInstance`               | None       |
+| `tph::vulkan::device`                | `VkDevice`                 | None       |
+| `tph::vulkan::device_memory`         | `VkDeviceMemory`           | `VkDevice` |
+| `tph::vulkan::buffer`                | `VkBuffer`                 | `VkDevice` |
+| `tph::vulkan::buffer_view`           | `VkBufferView`             | `VkDevice` |
+| `tph::vulkan::image`                 | `VkImage`                  | `VkDevice` |
+| `tph::vulkan::image_view`            | `VkImageView`              | `VkDevice` |
+| `tph::vulkan::sampler`               | `VkSampler`                | `VkDevice` |
+| `tph::vulkan::framebuffer`           | `VkFramebuffer`            | `VkDevice` |
+| `tph::vulkan::shader`                | `VkShaderModule`           | `VkDevice` |
+| `tph::vulkan::semaphore`             | `VkSemaphore`              | `VkDevice` |
+| `tph::vulkan::fence`                 | `VkFence`                  | `VkDevice` |
+| `tph::vulkan::event`                 | `VkEvent`                  | `VkDevice` |
+| `tph::vulkan::command_pool`          | `VkCommandPool`            | `VkDevice` |
+| `tph::vulkan::command_buffer`        | `VkCommandBuffer`          | `VkDevice` + `VkCommandPool` |
+| `tph::vulkan::descriptor_set_layout` | `VkDescriptorSetLayout`    | `VkDevice` |
+| `tph::vulkan::descriptor_pool`       | `VkDescriptorPool`         | `VkDevice` |
+| `tph::vulkan::descriptor_set`        | `VkDescriptorSet`          | `VkDevice` |
+| `tph::vulkan::pipeline_layout`       | `VkPipelineLayout`         | `VkDevice` |
+| `tph::vulkan::render_pass`           | `VkRenderPass`             | `VkDevice` |
+| `tph::vulkan::pipeline`              | `VkPipeline`               | `VkDevice` |
+| `tph::vulkan::pipeline_cache`        | `VkDevice`                 | `VkDevice` |
+| `tph::vulkan::query_pool`            | `VkQueryPool`              | `VkDevice` |
+| `tph::vulkan::debug_messenger`       | `VkDebugUtilsMessengerEXT` | `VkDevice` |
+| `tph::vulkan::surface`               | `VkSurfaceKHR`             | `VkInstance` |
+| `tph::vulkan::swapchain`             | `VkSwapchainKHR`           | `VkDevice` |
+
+#### Underlying cast and constructors
+
+Tephra has a strong Vulkan compatibility, most Tephra's classes have a Vulkan equivalent. Because of that, the function `tph::underlying_cast<VkHandleType>(object)` grant access to the underlying Vulkan's handles of Tephra's classes, and most Tephra's classes can be constructed from Vulkan's handles.  
+
 
 # Initialization
 
