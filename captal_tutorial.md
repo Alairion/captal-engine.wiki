@@ -61,6 +61,24 @@ while(engine.run())
 
 The run functions will update all frame info (frame time, frame id, FPS), make the thread sleep if the frame rate is too high relatively to the frame rate limit, it will also trigger the on update signal and it will poll the global events from the `apr::application` (the run function returns false when a `apr::quit_event` is received).
 
-# Render windows
+# Rendering
 
+Rendering in Captal is based on 3 concepts: render targets, renderables and views.  
+Render targets define where to draw, views define how to draw, and renderables are what to draw. You need at least one render target, one view and one renderable to actually draw something. 
+
+### Render targets
+
+`cpt::render_target` is a virtual pure base class for all render targets, it contains the render pass. It defines 3 virtual pure functions: `std::optional<frame_render_info> begin_render(begin_render_options options)`, `void present()` and `void wait()`. `begin_render` starts (or continue) the recording of a frame, while `present` actually send the work to the GPU. Presentation is asynchronous when possible. `wait` blocks the calling thread until all presentations are actually finished on the GPU.  
+
+The `frame_render_info` structure contains a `tph::command_buffer` where the frame commands have to be recorded, a `cpt::signal` that will be triggered when the frame is presented (note: it won't be called if no call to `begin_render` or `wait` are performed, and also may be triggered multiple frames after the frame work has been actually done), a `cpt::asynchronous_resource_keeper` to extend the frame's objects lifetimes, and a `cpt::optional_ref` over a time signal that will be triggered along with the presentation signal to report the GPU frame time. For basic usage you won't need to use the member of this structure directly.
+
+**Hard mode**: By default `begin_render` implementation should reuses the frame info of ended work to prevent command buffer reallocation each frame. That's why the function returns an optional, in case the render target can reuse an old frame info, it may return a null optional and resubmit the same work on presentation (and of course no user data will change).   
+It means that if you need to change what is rendered in your target, you must specify `cpt::begin_render_options::reset` to force the render target to drop the old frame infos once their work is done. Here is a list of thing that requires a reset to be applied: 
+
+* Change in rendered objects (add/remove renderables or views)
+* Change of a binding (add, remove or mutation) in a renderable or a view
+
+That also means that you have to track by yourself when a reset is required.
+
+**Easy mode**: Always specify `cpt::begin_render_options::reset` when you use a render target.
 
