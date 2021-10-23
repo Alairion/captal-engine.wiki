@@ -61,6 +61,10 @@ while(engine.run())
 
 The run functions will update all frame info (frame time, frame id, FPS), make the thread sleep if the frame rate is too high relatively to the frame rate limit, it will also trigger the on update signal and it will poll the global events from the `apr::application` (the run function returns false when a `apr::quit_event` is received).
 
+# Wrappers and memory management
+
+
+
 # Rendering
 
 Rendering in Captal is based on 3 concepts: render targets, renderables and views.  
