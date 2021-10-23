@@ -61,9 +61,20 @@ while(engine.run())
 
 The run functions will update all frame info (frame time, frame id, FPS), make the thread sleep if the frame rate is too high relatively to the frame rate limit, it will also trigger the on update signal and it will poll the global events from the `apr::application` (the run function returns false when a `apr::quit_event` is received).
 
-# Wrappers and memory management
+# Resources, wrappers and memory management
 
+GPU resources in Captal derive from `cpt::asynchronous_resource` class, which does nothing else that giving all resources a base type which can be used to extend their lifetime. Extending their lifetime is done through `std::shared_ptr`, GPU resources are manipulated through shared pointers because they may be used across multiple frame by internal implementation (all GPU work is asynchronous, so when the CPU part of your program drops a resource, the GPU may still need it). GPU resources are not the only classes that are managed through shared pointers, render targets and windows are also managed this way. Here is a list of types managed through shared pointers: 
+* `cpt::window` Note: it does not inherit from `cpt::asynchronous_resouce`
+* `cpt::render_target` and its subclasses `cpt::render_window` and `cpt::render_texture`. Note: they do not inherit from `cpt::asynchronous_resouce`
+* `cpt::render_layout` and `cpt::render_technique`
+* `cpt::descriptor_set`
+* `cpt::uniform_buffer` and `cpt::storage_buffer`
+* `cpt::texture_ptr`
 
+All the previous types defines an alias for shared and weak pointer, and also a `std::make_shared` wrapper (except `cpt::descriptor_set`, since it is allocated from a `cpt::descriptor_pool`). 
+* `cpt::xxx_ptr` is a `std::shared_ptr<xxx>`
+* `cpt::xxx_weak_ptr` is a `std::weak_ptr<xxx>`
+* `cpt::make_xxx()` is a wrapper around `std::make_shared<xxx>()`, and for `cpt::make_texture` there are special overload that automatically upload data on the GPU for you.
 
 # Rendering
 
