@@ -2,7 +2,7 @@
 
 Captal is the game engine itself, it depends of the 4 other modules and you should read their respective tutorial before this one if you plan to use lower level features. Knowing how to use the 4 other modules is still not required, Captal defines higher level interface for most of them.
 
-Since a game engine is a vast library, this tutorial can not cover all features in depth, but it will give global tips to use it.
+Since a game engine is a vast library, this tutorial can not cover all features in depth, but it will give global overview on how it works.
 
 # Initialization
 
@@ -229,7 +229,35 @@ As you can see, there is no render layout or render technique in this code, beca
 
 # Textures and GPU buffers
 
+`cpt::texture`, `cpt::uniform_buffer` and, for more advanced rendering, `cpt::storage_buffer` are the 3 common GPU resources you will use. All these types inherit from `cpt::asynchronous_resource`.
 
+### Textures
+
+Well you know what a texture is. `cpt::texture` contains both a `tph::texture`, a `tph::texture_view` and a `tph::sampler`. The underlying `tph::texture` is constructed by forwarding the argument to its constructor, while the `tph::texture_view` and the `tph::sampler` is constructed from the texture and the parameters of the `cpt::texture` constructor. You have 4 constructors:
+* `texture(Args&&... args)`: construct a texture with the default texture view and the default sampler
+* `texture(const tph::sampler_info& sampler, Args&&... args)`: construct a texture with the default texture view and a custom sampler
+* `texture(const tph::component_mapping& mapping, Args&&... args)`: construct a texture with the custom texture view and the default sampler
+* `texture(const tph::sampler_info& sampler, const tph::component_mapping& mapping, Args&&... args)`: construct a texture with the custom texture view and a custom sampler
+
+In all cases the `tph::texture` is constructed as-if by calling `tph::texture{cpt::engine::instance().renderer(), std::forward<Args>(args)...}`.
+
+You should never use this constructors directly since texture should be used through `std::shared_ptr`.  
+The function `cpt::make_texture` will do a make_shared for you, but also has 5 overloads that initialize the texture with actual content (`cpt::texture` constructors construct an "empty" texture). These overloads are: 
+
+* `make_texture(std::filesystem::path file, tph::sampler_info sampling = {}, color_space space = color_space::srgb)`
+* `make_texture(std::span<const std::uint8_t> data, tph::sampler_info sampling = {}, color_space space = color_space::srgb)`
+* `make_texture(std::istream& stream, tph::sampler_info sampling = {}, color_space space = color_space::srgb)`
+* `make_texture(std::uint32_t width, std::uint32_t height, const std::uint8_t* rgba, tph::sampler_info sampling = {}, color_space space = color_space::srgb`
+* `make_texture(tph::image&& image, tph::sampler_info sampling = {}, color_space space = color_space::srgb)`
+
+These functions will upload the data on the GPU once the texture is created. The source can be freed right after the function, it will be used to create a `tph::image` that will be the source of the memory transfer. The last overload take ownership of the image.  
+This functions only works for R8G8B8A8 images, and the last parameter, the color space, change the texture format used. With `cpt::color_space::linear` the functions use the `tph::texture_format::r8g8b8a8_unorm` texture format and with `cpt::color_space::srgb` the functions use the `tph::texture_format::r8g8b8a8_srgb` texture format. By default it uses srgb since color images, such as diffuse maps, must be in a srgb format to be displayed with the right colors. Linear color space is for textures that hold data, such as normal maps.
+
+### Uniform buffers
+
+
+
+### 
 
 # Audio
 
