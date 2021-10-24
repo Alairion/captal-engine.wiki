@@ -84,7 +84,7 @@ In Captal CPU <-> GPU memory transfers are done through the `cpt::memory_transfe
 
 Rendering in Captal is based on 3 concepts: render targets, renderables and views.  
 Render targets define where to draw, views define how to draw, and renderables are what to draw. You need at least one render target, one view and one renderable to actually draw something.  
-There is also 2 other concepts: render layouts and render techniques.
+There is also 2 other concepts: render layouts and render techniques, but they are only needed for more advanced usages.
 
 ### Render targets
 
@@ -222,6 +222,39 @@ int main()
         //Since it is a window, it also actually present the next swapchain image to the screen.
         target->present();
     }
+}
+```
+
+As you can see, there is no render layout or render technique in this code, because there are a lot of defaults that are generally enough for simple rendering.
+
+# Textures and GPU buffers
+
+
+
+# Audio
+
+Audio in Captal is just a simplified version of audio in Swell. The `cpt::engine` holds a mixer, a pulser and a listener. All you need is to create `cpt::sound`s and configure them. `cpt::sound`s offer the same functionalities as `swl::sound`s except that they are automatically bound to the engine mixer. Here is an example:
+
+```cpp
+#include <captal/engine.hpp>
+#include <captal/sound.hpp>
+
+#include <swell/sound_file.hpp>
+
+int main()
+{
+    //Initialize the engine
+    cpt::engine engine{"captal_test", cpt::version{0, 1, 0}};
+
+    //Use the constructor that takes a `std::filesystem::path`
+    //It will calls `swl::open_file(path)` internally to build the audio reader.
+    cpt::sound sound{u8"my_sound.ogg"};
+    //Play the sound
+    sound.play();
+    //You can use other functions, like enable_spacialization, set_volume, move_to...
+
+    //Wait a few seconds
+    std::this_thread::sleep_for(std::chrono::seconds{5});
 }
 ```
 
