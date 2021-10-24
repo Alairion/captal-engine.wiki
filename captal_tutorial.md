@@ -61,7 +61,7 @@ while(engine.run())
 
 The run functions will update all frame info (frame time, frame id, FPS), make the thread sleep if the frame rate is too high relatively to the frame rate limit, it will also trigger the on update signal and it will poll the global events from the `apr::application` (the run function returns false when a `apr::quit_event` is received).
 
-# Resources, wrappers and memory management
+# Resources
 
 GPU resources in Captal derive from `cpt::asynchronous_resource` class, which does nothing else that giving all resources a base type which can be used to extend their lifetime. Extending their lifetime is done through `std::shared_ptr`, GPU resources are manipulated through shared pointers because they may be used across multiple frame by internal implementation (all GPU work is asynchronous, so when the CPU part of your program drops a resource, the GPU may still need it). GPU resources are not the only classes that are managed through shared pointers, render targets and windows are also managed this way. Here is a list of types managed through shared pointers: 
 * `cpt::window` Note: it does not inherit from `cpt::asynchronous_resouce`
@@ -75,6 +75,10 @@ All the previous types defines an alias for shared and weak pointer, and also a 
 * `cpt::xxx_ptr` is a `std::shared_ptr<xxx>`
 * `cpt::xxx_weak_ptr` is a `std::weak_ptr<xxx>`
 * `cpt::make_xxx()` is a wrapper around `std::make_shared<xxx>()`, and for `cpt::make_texture` there are special overload that automatically upload data on the GPU for you.
+
+# Memory management
+
+In Captal CPU <-> GPU memory transfers are done through the `cpt::memory_transfer_scheduler` instance of the `cpt::engine`. This class is an helper for memory transfers, it holds thread local secondary command buffers, that are regrouped and submitted each time you call `cpt::engine::instance().submit_transfers()`. Most time you just need to call it once before presenting your render targets to ensure that the presentation use the updated data.  
 
 # Rendering
 
