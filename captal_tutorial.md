@@ -89,15 +89,36 @@ Render targets define where to draw, views define how to draw, and renderables a
 
 `cpt::render_target` is a virtual pure base class for all render targets, it contains the render pass. It defines 3 virtual pure functions: `std::optional<frame_render_info> begin_render(begin_render_options options)`, `void present()` and `void wait()`. `begin_render` starts (or continue) the recording of a frame, while `present` actually send the work to the GPU. Presentation is asynchronous when possible. `wait` blocks the calling thread until all presentations are actually finished on the GPU.  
 
+Captal has 2 render targets: `cpt::render_window` and `cpt::render_texture`.
+
 The `frame_render_info` structure contains a `tph::command_buffer` where the frame commands have to be recorded, a `cpt::signal` that will be triggered when the frame is presented (note: it won't be called if no call to `begin_render` or `wait` are performed, and also may be triggered multiple frames after the frame work has been actually done), a `cpt::asynchronous_resource_keeper` to extend the frame's objects lifetimes, and a `cpt::optional_ref` over a time signal that will be triggered along with the presentation signal to report the GPU frame time. For basic usage you won't need to use the member of this structure directly.
 
 **Hard mode**: By default `begin_render` implementation should reuses the frame info of ended work to prevent command buffer reallocation each frame. That's why the function returns an optional, in case the render target can reuse an old frame info, it may return a null optional and resubmit the same work on presentation (and of course no user data will change).   
 It means that if you need to change what is rendered in your target, you must specify `cpt::begin_render_options::reset` to force the render target to drop the old frame infos once their work is done. Here is a list of thing that requires a reset to be applied: 
 
 * Change in rendered objects (add/remove renderables or views)
-* Change of a binding (add, remove or mutation) in a renderable or a view
+* Change of a binding (add, remove or mutation) in a renderable, a view or a user defined descriptor set
+* Change of a push constant (add, remove or mutation) in a renderable, a view or a user defined push constant
 
 That also means that you have to track by yourself when a reset is required.
 
 **Easy mode**: Always specify `cpt::begin_render_options::reset` when you use a render target.
+
+### Views
+
+`cpt::view` is an orthographic view, you have to bind the view through `view.bind(render_info)` to make it the active view of a render target. A view has a position, a size, a rotation, a viewport, a scissor, a set of shader bindings, a set of shader push constants...
+
+### Renderables
+
+Renderables are any class that validates the concept `cpt::renderable` (which is literally a C++20 concept). The class `cpt::basic_renderable` is a class you can inherit from that fulfill the `cpt::renderable` concept, so it makes creating custom renderables way more easier. Renderables have a position, a rotation, a scale, a set of shader bindings, a set of shader push constants...
+
+To use renderables you have to bind them to a view, then draw them, using `renderable.bind(render_info, view)` + `renderable.draw(render_info)` or the shortcut `renderable.draw(render_info, view)` that does both.
+
+Here is a list of all Captal classes that are renderables:
+* `cpt::sprite`: a simple rectangle
+* `cpt::polygon`: a convex shape
+* `cpt::tileset`: a high level tileset
+* `cpt::text`: a text generated from a `cpt::text_drawer`
+
+# Render layouts and techniques
 
