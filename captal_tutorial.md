@@ -83,15 +83,16 @@ In Captal CPU <-> GPU memory transfers are done through the `cpt::memory_transfe
 # Rendering
 
 Rendering in Captal is based on 3 concepts: render targets, renderables and views.  
-Render targets define where to draw, views define how to draw, and renderables are what to draw. You need at least one render target, one view and one renderable to actually draw something. 
+Render targets define where to draw, views define how to draw, and renderables are what to draw. You need at least one render target, one view and one renderable to actually draw something.  
+There is also 2 other concepts: render layouts and render techniques.
 
 ### Render targets
 
 `cpt::render_target` is a virtual pure base class for all render targets, it contains the render pass. It defines 3 virtual pure functions: `std::optional<frame_render_info> begin_render(begin_render_options options)`, `void present()` and `void wait()`. `begin_render` starts (or continue) the recording of a frame, while `present` actually send the work to the GPU. Presentation is asynchronous when possible. `wait` blocks the calling thread until all presentations are actually finished on the GPU.  
 
-Captal has 2 render targets: `cpt::render_window` and `cpt::render_texture`.
+Captal has 2 render targets: `cpt::render_window` and `cpt::render_texture`. This render targets will render inside the specifies `cpt::window` or the `cpt::texture`s respectively, note that a `cpt::render_window` is not a `cpt::window` and a `cpt::render_texture` is not a `cpt::texture`, the target is an external object.
 
-The `frame_render_info` structure contains a `tph::command_buffer` where the frame commands have to be recorded, a `cpt::signal` that will be triggered when the frame is presented (note: it won't be called if no call to `begin_render` or `wait` are performed, and also may be triggered multiple frames after the frame work has been actually done), a `cpt::asynchronous_resource_keeper` to extend the frame's objects lifetimes, and a `cpt::optional_ref` over a time signal that will be triggered along with the presentation signal to report the GPU frame time. For basic usage you won't need to use the member of this structure directly.
+The `cpt::frame_render_info` structure contains a `tph::command_buffer` where the frame commands have to be recorded, a `cpt::signal` that will be triggered when the frame is presented (note: it won't be called if no call to `begin_render` or `wait` are performed, and also may be triggered multiple frames after the frame work has been actually done), a `cpt::asynchronous_resource_keeper` to extend the frame's objects lifetimes, and a `cpt::optional_ref` over a time signal that will be triggered along with the presentation signal to report the GPU frame time. For basic usage you won't need to use the member of this structure directly.
 
 **Hard mode**: By default `begin_render` implementation should reuses the frame info of ended work to prevent command buffer reallocation each frame. That's why the function returns an optional, in case the render target can reuse an old frame info, it may return a null optional and resubmit the same work on presentation (and of course no user data will change).   
 It means that if you need to change what is rendered in your target, you must specify `cpt::begin_render_options::reset` to force the render target to drop the old frame infos once their work is done. Here is a list of thing that requires a reset to be applied: 
@@ -106,7 +107,7 @@ That also means that you have to track by yourself when a reset is required.
 
 ### Views
 
-`cpt::view` is an orthographic view, you have to bind the view through `view.bind(render_info)` to make it the active view of a render target. A view has a position, a size, a rotation, a viewport, a scissor, a set of shader bindings, a set of shader push constants...
+`cpt::view` is an orthographic view (no perspective, yet), you have to bind the view through `view.bind(render_info)` to make it the active view of a render target. A view has a position, a size, a rotation, a viewport, a scissor, a set of shader bindings, a set of shader push constants...
 
 ### Renderables
 
@@ -114,11 +115,113 @@ Renderables are any class that validates the concept `cpt::renderable` (which is
 
 To use renderables you have to bind them to a view, then draw them, using `renderable.bind(render_info, view)` + `renderable.draw(render_info)` or the shortcut `renderable.draw(render_info, view)` that does both.
 
-Here is a list of all Captal classes that are renderables:
+Here is a list of all classes in Captal that are renderables:
 * `cpt::sprite`: a simple rectangle
 * `cpt::polygon`: a convex shape
 * `cpt::tileset`: a high level tileset
 * `cpt::text`: a text generated from a `cpt::text_drawer`
 
-# Render layouts and techniques
+### Render layouts
+
+Render layouts define what resources, bindings and push constants, are passed to the shaders (it is a pipeline layout and an array of descriptor set layouts). It is also a descriptor set factory. Render layouts also provides default bindings.
+
+Render layouts have at least 2 descriptor set layouts, one for view (set 0) and one for renderables (set 1), plus any number of user defined descriptor set layouts (set 2 + I). When you want a descriptor set, simply call `render_layout.make_set(layout_index)` to get a descriptor set suitable for the specified descriptor set layout. `make_set` is thread safe. 
+
+The `cpt::engine` has a default render layout (it can be replaced by the user), this default layout has the following bindings:
+
+Set            | Binding | Shader stages | Descriptor type | Notes
+:------------: | :-----: | :-----------: | :-------------: | :---:
+View (0)       | 0       | Vertex        | Uniform buffer  | Contains the view and projection matrices
+Renderable (1) | 0       | Vertex        | Uniform buffer  | Contains the model matrix
+Renderable (1) | 1       | Fragment      | Sampler2D       | Contains the texture sampler (diffuse/color) 
+
+It has no push constants.  
+The default render layout defines a default binding for set 1, binding 1 (the renderable texture), it is a plain white 1x1 texture that serve as a dummy texture (it enables plain color, untextured, shapes).
+
+### Render Techniques
+
+Render techniques define the shaders and pipeline options to use when rendering (it is a pipeline). The reason why render techniques and layouts are separated is because multiple techniques can use a single layout, and doing so enables views and renderables to share a single descriptor set for multiple techniques.
+
+A render technique is necessary when creating a `cpt::view`.
+
+### All together
+
+Now that all concepts are explained, we just need to put them together, here is a example code that use most of this functions and classes:
+
+```cpp
+#include <captal/engine.hpp>
+#include <captal/view.hpp>
+#include <captal/renderable.hpp>
+
+int main()
+{
+    //Initialize the engine
+    cpt::engine engine{"captal_test", cpt::version{0, 1, 0}};
+
+    //Create the window
+    cpt::window_ptr window{cpt::make_window("Example", 640, 480)};
+
+    //Create the render window that targets our window. 
+    //The default video mode is basically double buffering + VSync.
+    cpt::render_window_ptr target{cpt::make_render_window(window, cpt::video_mode{})};
+
+    //Create a view on our render window.
+    //It will use the default engine render layout, 
+    //and it will create the default render technique that uses the default engine's shaders
+    //It is basically all defaults :)
+    cpt::view view{target};
+
+    //"fit" is an helper functions that set the view size, viewport and scissor 
+    //to the dimension of the window or texture.
+    view.fit(window);
+
+    //A 40x40px sprite, could have been any renderable
+    cpt::sprite sprite{40, 40, cpt::colors::dodgerblue};
+    //Center the sprite
+    sprite.move_to(cpt::vec3f{300.0f, 220.0f, 0.0f});
+
+    //We need to ensure that our object are up to date on the GPU
+    cpt::memory_transfer_info transfer_info{cpt::engine::instance().begin_transfer()};
+
+    //cpt::view and cpt::basic_renderable have an helper function "upload" 
+    //that record everything that is needed for you.
+    view.upload(transfer_info);
+    sprite.upload(transfer_info);
+
+    //Perform the transfer for real.
+    cpt::engine::instance().submit_transfers();
+
+    //We need to close the window manually, the close event just tell us that 
+    //the user want to close it, not that the window has been actually closed.
+    window->on_close().connect([](cpt::window& window, const apr::window_event&)
+    {
+        window.close();
+    });
+
+    //The main loop, once the window will be closed a quit event will be generated
+    //so the engine will return false
+    while(cpt::engine::instance().run())
+    {
+        //Tell the window to poll all events and send them through signals
+        window->dispatch_events();
+
+        //Here we do our rendering, since we never change anything in our scene,
+        //we never use `cpt::begin_render_options::reset`
+        auto render_info{target->begin_render(cpt::begin_render_options::none)};
+        if(render_info)
+        {
+            //Bind the view, only one view can be bound at a time for each render target.
+            view.bind(*render_info);
+
+            //Bind and draw the sprite, the view must be specified again because 
+            //the renderable needs
+            sprite.draw(*render_info, view);
+        }
+
+        //Actually send the work to the GPU
+        //Since it is a window, it also actually present the next swapchain image to the screen.
+        target->present();
+    }
+}
+```
 
