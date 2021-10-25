@@ -371,3 +371,29 @@ int main()
 }
 ```
 
+# Text rendering
+
+As I said in the renderable chapter, Captal has a text renderable: `cpt::text`. But before getting you text you need to setup a font (or multiple ones for other text styles) and a text drawer.
+
+### Fonts
+
+Defined in [`<captal/font.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/font.hpp)
+
+`cpt::font` is the class that represents a single font face. A font is loaded from a font file (ttf, ttc, otf, ...). The font class itself will probably be useless for most users, you just need to load them and feed the text drawer with them.  
+
+Font has a size in pixel you specify at construction, you can change it at any time by calling `resize(size)`. Another feature is the function `has(codepoint)` that returns `true` if the font has a glyph for the specified codepoint. You can get a list of information on the font using `info()` that returns a `cpt::font_info`.  
+
+`cpt::font` has 3 loading functions: 
+* `std::optional<glyph> load_no_render(codepoint_t codepoint, bool embolden = false, float outline = 0.0f, float lean = 0.0f, float shift = 0.0f)`
+* `std::optional<glyph> load_render(codepoint_t codepoint, glyph_format format, bool embolden = false, float outline = 0.0f, float lean = 0.0f, float shift = 0.0f)`
+* `std::optional<glyph> load(codepoint_t codepoint, glyph_format format, bool embolden = false, float outline = 0.0f, float lean = 0.0f, float shift = 0.0f)` 
+
+There are the same functions, except that `load_no_render` does not generates the glyph image data, it only computes its metrics and `load_render` only generates the glyph image data but does not compute its metrics. Of course, `load` does both. The additional parameters of these functions are used to generate transformations: 
+* if embolden is `true` the font will generates a bold glyph from a regular one
+* if `outline > 0` the font will generates an outline of the glyph instead of the glyph itself
+* if `lean > 0` it will lean the glyph, which is useful to generate "italic" version of the glyph from a regular version
+* if `shift > 0` it will shift horizontally the glyph to perform subpixel adjustment (c.f. text drawer)
+
+### Text drawer
+
+Defined in [`<captal/text.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/text.hpp)
