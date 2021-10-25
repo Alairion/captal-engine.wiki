@@ -63,6 +63,8 @@ The run functions will update all frame info (frame time, frame id, FPS), make t
 
 # Resources
 
+Defined in [`<captal/asynchronous_resource.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/asynchronous_resource.hpp)
+
 GPU resources in Captal derive from `cpt::asynchronous_resource` class, which does nothing else that giving all resources a base type which can be used to extend their lifetime. Extending their lifetime is done through `std::shared_ptr`, GPU resources are manipulated through shared pointers because they may be used across multiple frame by internal implementation (all GPU work is asynchronous, so when the CPU part of your program drops a resource, the GPU may still need it). GPU resources are not the only classes that are managed through shared pointers, render targets and windows are also managed this way. Here is a list of types managed through shared pointers: 
 * `cpt::window` Note: it does not inherit from `cpt::asynchronous_resouce`
 * `cpt::render_target` and its subclasses `cpt::render_window` and `cpt::render_texture`. Note: they do not inherit from `cpt::asynchronous_resouce`
@@ -88,6 +90,10 @@ There is also 2 other concepts: render layouts and render techniques, but they a
 
 ### Render targets
 
+Defined in [`<captal/render_target.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/render_target.hpp)  
+Defined in [`<captal/render_window.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/render_window.hpp)  
+Defined in [`<captal/render_texture.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/render_texture.hpp)
+
 `cpt::render_target` is a virtual pure base class for all render targets, it contains the render pass. It defines 3 virtual pure functions: `std::optional<frame_render_info> begin_render(begin_render_options options)`, `void present()` and `void wait()`. `begin_render` starts (or continue) the recording of a frame, while `present` actually send the work to the GPU. Presentation is asynchronous when possible. `wait` blocks the calling thread until all presentations are actually finished on the GPU.  
 
 Captal has 2 render targets: `cpt::render_window` and `cpt::render_texture`. This render targets will render inside the specifies `cpt::window` or the `cpt::texture`s respectively, note that a `cpt::render_window` is not a `cpt::window` and a `cpt::render_texture` is not a `cpt::texture`, the target is an external object.
@@ -107,9 +113,13 @@ That also means that you have to track by yourself when a reset is required.
 
 ### Views
 
+Defined in [`<captal/view.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/view.hpp)
+
 `cpt::view` is an orthographic view (no perspective, yet), you have to bind the view through `view.bind(render_info)` to make it the active view of a render target. A view has a position, a size, a rotation, a viewport, a scissor, a set of shader bindings, a set of shader push constants...
 
 ### Renderables
+
+Defined in [`<captal/renderable.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/view.hpp)
 
 Renderables are any class that validates the concept `cpt::renderable` (which is literally a C++20 concept). The class `cpt::basic_renderable` is a class you can inherit from that fulfill the `cpt::renderable` concept, so it makes creating custom renderables way more easier. Renderables have a position, a rotation, a scale, a set of shader bindings, a set of shader push constants...
 
@@ -122,6 +132,8 @@ Here is a list of all classes in Captal that are renderables:
 * `cpt::text`: a text generated from a `cpt::text_drawer`
 
 ### Render layouts
+
+Defined in [`<captal/render_technique.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/view.hpp)
 
 Render layouts define what resources, bindings and push constants, are passed to the shaders (it is a pipeline layout and an array of descriptor set layouts). It is also a descriptor set factory. Render layouts also provides default bindings.
 
@@ -139,6 +151,8 @@ It has no push constants.
 The default render layout defines a default binding for set 1, binding 1 (the renderable texture), it is a plain white 1x1 texture that serve as a dummy texture (it enables plain color, untextured, shapes).
 
 ### Render Techniques
+
+Defined in [`<captal/render_technique.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/view.hpp)
 
 Render techniques define the shaders and pipeline options to use when rendering (it is a pipeline). The reason why render techniques and layouts are separated is because multiple techniques can use a single layout, and doing so enables views and renderables to share a single descriptor set for multiple techniques.
 
@@ -233,6 +247,8 @@ As you can see, there is no render layout or render technique in this code, beca
 
 ### Textures
 
+Defined in [`<captal/texture.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/texture.hpp)
+
 Well you know what a texture is. `cpt::texture` contains both a `tph::texture`, a `tph::texture_view` and a `tph::sampler`. The underlying `tph::texture` is constructed by forwarding the argument to its constructor, while the `tph::texture_view` and the `tph::sampler` is constructed from the texture and the parameters of the `cpt::texture` constructor. You have 4 constructors:
 * `texture(Args&&... args)`: construct a texture with the default texture view and the default sampler
 * `texture(const tph::sampler_info& sampler, Args&&... args)`: construct a texture with the default texture view and a custom sampler
@@ -255,11 +271,79 @@ This functions only works for R8G8B8A8 images, and the last parameter, the color
 
 ### Uniform buffers
 
+Defined in [`<captal/uniform_buffer.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/uniform_buffer.hpp)
 
+`cpt::uniform_buffer`s are suballocated from the `cpt::buffer_pool` of the `cpt::engine`. It means that you can have small sized buffers without to much overhead.  
+**Even if it is called `cpt::uniform_buffer` it can actually holds vertex and index buffers**. That's what `cpt::basic_renderable` uses to store the geometry and the model matrix in a single buffer.
 
-### 
+`cpt::uniform_buffer` stores its data in "parts", each part can be used as a single uniform/vertex/index buffer (i.e. each part can be bound independently), but most times you will use uniform buffers with only one part.  
+
+This example is how `cpt::basic_renderable` builds its buffer for both the model uniform, the vertex buffer and the optional index buffer:
+
+```cpp
+//No index buffer version
+basic_renderable::basic_renderable(std::uint32_t vertex_count, std::uint32_t uniform_index)
+{
+    const std::array<cpt::buffer_part, 2> parts
+    {
+        {cpt::buffer_part_type::uniform, sizeof(cpt::mat4f)},
+        {cpt::buffer_part_type::vertex, vertex_count * sizeof(cpt::vertex)}
+    };
+
+    cpt::uniform_buffer_ptr buffer{cpt::make_uniform_buffer(parts)};
+}
+
+//With index buffer version
+basic_renderable::basic_renderable(std::uint32_t vertex_count, std::uint32_t index_count, std::uint32_t uniform_index)
+{
+    const std::array<cpt::buffer_part, 3> parts
+    {
+        {cpt::buffer_part_type::uniform, sizeof(cpt::basic_renderable::uniform_data)},
+        {cpt::buffer_part_type::vertex, vertex_count * sizeof(cpt::vertex)},
+        {cpt::buffer_part_type::index, index_count * sizeof(std::uint32_t)}
+    };
+
+    cpt::uniform_buffer_ptr buffer{cpt::make_uniform_buffer(parts)};
+}
+```
+
+The uniform buffer (that holds the model matrix) is placed first because it may have bigger alignment requirements that the vertex and index buffer (they have almost no requirements on alignment) so memory may saved by doing so.
+
+`cpt::uniform_buffer` also provide an easy way to update the data on the GPU.  
+The uniform buffer (in fact, it is the buffer pool) holds a permanently mapped buffer for CPU-side data and a device only buffer for GPU-side data.  
+The `get<T>(index)` function returns a `T&` (there is a const version too), that is the reinterpretation of the buffer part data. Each part of your buffers should something you can represent with a single type: a float, a matrix, a structure, an array of fixed size...
+For example, `cpt::view` uses this structure in it uniform buffer: 
+
+```cpp
+struct uniform_data
+{
+    cpt::mat4f view{};
+    cpt::mat4f projection{};
+};```
+
+And then uses `uniform_data& data{buffer->get<uniform_data>(0)};` to manipulate it.
+
+Once you have modified the local data, you need to call `buffer->upload()` (or `buffer->upload(index)` to upload a specific part) to mark the buffer to be uploaded. It does nothing until the whole buffer pool is uploaded (it is automatically done by `cpt::engine::submit_transfers()), all buffers belonging to a single heap (default heap size is 1Mio) inside the pool will be uploaded at once making it more efficient. 
+
+### Storage buffers
+
+Defined in [`<captal/storage_buffer.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/storage_buffer.hpp)
+
+Storage buffer is just a wrapper around a `tph::buffer`, just give it a size and the usages you want. You don't need to specify the `tph::buffer_usage::storage | tph::buffer_usage::device_only` flags, they are always specified. Use `get_buffer` to get the `tph::buffer`.
+
+### Binding
+
+Defined in [`<captal/binding.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/binding.hpp)
+ 
+`cpt::binding` is an alias of `std::variant<cpt::texture_ptr, cpt::uniform_buffer_ptr, cpt::storage_buffer_ptr, cpt::uniform_buffer_part>`, it is used by `cpt::view` and `cpt::renderable` to represent resources that you use in shaders. `cpt::uniform_buffer_part` is a simple structure composed of a `cpt::uniform_buffer_ptr` and a `std::uint32_t` that specify the part index.  
+
+The `get_binding_resource(binding)` function returns the `cpt::asynchronous_resource_ptr` of the active member, while `get_binding_type(binding)` returns the index as a `cpt::binding_type` enum value.  
+
+The `tph::descriptor_write make_descriptor_write(set, binding_index, binding)` creates a `tph::descriptor_write` for the active member of the binding, it can be useful for custom descriptor set.
 
 # Audio
+
+Defined in [`<captal/sound.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/storage_buffer.hpp)
 
 Audio in Captal is just a simplified version of audio in Swell. The `cpt::engine` holds a mixer, a pulser and a listener. All you need is to create `cpt::sound`s and configure them. `cpt::sound`s offer the same functionalities as `swl::sound`s except that they are automatically bound to the engine mixer. Here is an example:
 
