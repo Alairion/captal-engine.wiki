@@ -319,7 +319,8 @@ struct uniform_data
 {
     cpt::mat4f view{};
     cpt::mat4f projection{};
-};```
+};
+```
 
 And then uses `uniform_data& data{buffer->get<uniform_data>(0)};` to manipulate it.
 
