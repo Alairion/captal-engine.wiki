@@ -411,17 +411,17 @@ Here is a list of what you can configure prior to render text:
 
 | Property | Function | Default value | Notes
 | :------: | :------: | :-----------: | :----:
-| Fallback | `set_fallback(codepoint_t)` | `'?'` | The fallback is the character used when trying to render a glyph that is not supported by the font. If the fallback itself is not supported by the font, text rendering may fail.
-| Options | `set_options(text_drawer_options)` | Given at construction | Options affect text rendering. `no_kerning` disable kerning.
-| Subpixel adjustment | `set_adjustment(subpixel_adjustment)` | `cpt::subpixel_adjustment::x2` | See below
-| Lines Subpixel adjustment | `set_line_adjustment(subpixel_adjustment)` | `cpt::subpixel_adjustment::x1` | Same as above, but for underlines and strikeouts
-| Style | `set_style(text_style)` | `cpt::text_style::regular` | Defines which style to use when drawing text. The drawer can emulate other font styles from a regular font, and italic bold can be emulated from both a regular, an italic or a bold font.
-| Color | `set_color(color)` | `cpt::colors::white` | The text color.
-| Outline color | `set_outline_color(color)` | `cpt::colors::black` | The text outline color.
-| Underline color | `set_underline_color(color)` | `cpt::colors::black` | The text underline color.
-| Alignment | `set_align(text_align)` | `cpt::text_align::left` | Available aligns are: left, right, center and justify.
-| Outline | `set_outline(outline)` | `0.0f` | Defines the outline thickness, it can be non integral.
-| Fonts size | `resize(size)` | Font specific | Set the size of all fonts at once.
+| Fallback | `set_fallback` | `'?'` | The fallback is the character used when trying to render a glyph that is not supported by the font. If the fallback itself is not supported by the font, text rendering may fail.
+| Options | `set_options` | Given at construction | Options affect text rendering. `no_kerning` disable kerning.
+| Subpixel adjustment | `set_adjustment` | x2 | See below
+| Lines Subpixel adjustment | `set_line_adjustment` | x1 | Same as above, but for underlines and strikeouts
+| Style | `set_style` | regular | Defines which style to use when drawing text. The drawer can emulate other font styles from a regular font, and italic bold can be emulated from both a regular, an italic or a bold font.
+| Color | `set_color` | white | The text color.
+| Outline color | `set_outline_color` | black | The text outline color.
+| Underline color | `set_underline_color` | black | The text underline color.
+| Alignment | `set_align` | left | Available aligns are: left, right, center and justify.
+| Outline | `set_outline` | 0.0f | Defines the outline thickness, it can be non integral.
+| Fonts size | `resize` | Font specific | Set the size of all fonts at once.
 
 #### Usage
 
