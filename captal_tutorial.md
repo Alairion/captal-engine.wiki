@@ -433,4 +433,15 @@ Once you have configured you drawer, you only have 3 other functions to know: `d
 
 `upload` actualize the font atlas, it must be called after any call to `draw` and before any presentation that uses a text generated from this drawer.
 
+# Physics
+
+# ECS
+
+# Signals and slots
+
+# Translation helpers
+
+# State stacks
+
+# Zlib wrapper
 
