@@ -397,3 +397,4 @@ There are the same functions, except that `load_no_render` does not generates th
 ### Text drawer
 
 Defined in [`<captal/text.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/text.hpp)
+
