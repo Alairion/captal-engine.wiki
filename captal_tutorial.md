@@ -435,7 +435,23 @@ Once you have configured you drawer, you only have 3 other functions to know: `d
 
 # Physics
 
+Defined in [`<captal/physics.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/physics.hpp)
+
+The physics module in Captal is basically a Chipmunk2D wrapper, so you can use [Chipmunk's doc](https://chipmunk-physics.net/release/ChipmunkLatest-Docs). What is different is that, of course, all classes manage the memory automatically, callback functions can be any callable not just raw function pointers, and that it uses lower_case instead of CamelCase.
+
+Create a `cpt::physical_world`, then construct some `cpt::physical_body`(ies) into this world, then construct some `cpt::physical_shapes` for the bodies. The use the `world.update(time)` to perform the simulation.
+
+Otherwise it is a pretty standard physics engine. (I will do some more docs, like, in the future, somewhere between now and 2025)
+
 # ECS
+
+Defined in [`<entt/registry.hpp>`](https://github.com/skypjack/entt/blob/master/src/entt/entity/registry.hpp)
+
+As you can see from the header, Captal does not provide an ECS implementation, because Entt is great and I like it. Entt is a public part of Captal, so you don't need to install it yourself.  
+
+However, Captal does provide some prebuilt, ready-to-use, components and systems (all systems are free functions). All components and systems are provided in an header-only part of Captal, the repertories `<captal/components/*.hpp>` and `<captal/systems/*.hpp>`.
+
+
 
 # Signals and slots
 
