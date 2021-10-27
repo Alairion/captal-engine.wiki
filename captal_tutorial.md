@@ -451,7 +451,38 @@ As you can see from the header, Captal does not provide an ECS implementation, b
 
 However, Captal does provide some prebuilt, ready-to-use, components and systems (all systems are free functions). All components and systems are provided in an header-only part of Captal, the repertories `<captal/components/*.hpp>` and `<captal/systems/*.hpp>`.
 
+### Components
 
+All components are defined in the `cpt::components` namespace.
+
+#### Node
+
+Defined in [`<captal/components/node.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/node.hpp)
+
+The `cpt::components::node` is a simple class that hold information about position and transformation (origin, scale and rotation).  
+`cpt::components::node` has functions for mutating those information (`move_to`, `move`, `set_origin`, `move_origin`, `set_scale`, `scale`, `set_rotation` and `rotate`), and getting them (`position`, `origin`, `real_position`, `scale`, `rotation`).
+
+#### Drawable, audio emitter, camera, controller and rigid body
+
+Defined in [`<captal/components/drawable.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/drawable.hpp)  
+Defined in [`<captal/components/audio_emitter.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/audio_emitter.hpp)  
+Defined in [`<captal/components/camera.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/camera.hpp)  
+Defined in [`<captal/components/controller.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/controller.hpp)  
+Defined in [`<captal/components/rigid_body.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/rigid_body.hpp)  
+
+All these types share a common part, they are optional-like containers of a Captal type.
+
+* `cpt::components::drawable` is a variant-like class that can hold any type that fulfill the renderable concept. The list of possible types must be specified at compile time, by default all renderables of Captal are always specified. With `using my_drawable = cpt::components::define_drawable<Types...>;` you can create a drawable that support also user defined renderables.  
+* `cpt::components::audio_emitter` holds a `cpt::sound`.  
+* `cpt::components::camera` holds a `cpt::view`.
+* `cpt::components::controller` holds a kinetic `cpt::physical_body` and is also a container of `cpt::physical_constraint`s (bound to the body and another external body).
+* `cpt::components::rigid_body` holds a `cpt::physical_body` and is also a container of `cpt::physical_shape`s (bound to the body).
+
+All these classes share a common interface
+
+#### 
+
+### Systems
 
 # Signals and slots
 
