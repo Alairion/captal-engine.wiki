@@ -505,17 +505,84 @@ Specific to `cpt::components::rigid_body`:
 Specific to both `cpt::components::rigid_body` and `cpt::components::controller`:
 * Most of `std::vector` interface: `[c][r]begin`, `[c][r]end`, capacity and size related functions, `operator[]`, `front`, `back` and `data`.
 
-#### Listener
+#### Listener 
 
-`cpt::components::listener` specifies which entity is the listener, the audio system (see below) uses the listener's node to move the engine listener. The listener's direction is not changed.
+Defined in [`<captal/components/listener.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/listener.hpp) 
 
-#### Draw index
+`cpt::components::listener` specifies which entity is the listener, the audio system (see below) uses the listener's node to move the engine listener. The listener's direction is not changed.  
+You should have only one listener per application.
+
+#### Draw index 
+
+Defined in [`<captal/components/draw_index.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/components/draw_index.hpp) 
 
 `cpt::components::draw_index` contains a single `std::uint32_t` "index" that specifies its draw priority: the higher the index, the topmost the draw position. The `index_sorting` system uses this to sort the drawables of the registry.
 
 ### Systems
 
+#### Audio
 
+Defined in [`<captal/systems/audio.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/systems/audio.hpp) 
+
+`cpt::systems::audio(registry)` is a simple function that moves the engine's listener depending on the `cpt::components::node` of the `cpt::components::listener`. It also update all the `cpt::components::audio_emitter`s' sound position based on their `cpt::components::node`.
+
+#### Frame
+
+Defined in [`<captal/systems/frame.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/systems/frame.hpp) 
+
+`cpt::systems::end_frame(registry)` clear all updated nodes. It is an implementation details that you should call at the end of your game loop if you use the `cpt::systems::render(registry, options)` function.
+
+#### Physics
+
+Defined in [`<captal/systems/physics.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/systems/physics.hpp) 
+
+`cpt::systems::physics(registry)` and `cpt::systems::physics_floored(registry)` update the `cpt::components::node`'s position and rotation of all `cpt::components::rigid_body`.  
+The only difference between `cpt::systems::physics(registry)` and `cpt::systems::physics_floored(registry)` is that the second one will floor the positions values, this can prevent rendering artifacts (a primitive that falls precisely on a half pixel will generally get distorted).
+
+#### Render
+
+Defined in [`<captal/systems/render.hpp>`](https://github.com/Alairion/captal-engine/blob/master/captal/src/captal/systems/render.hpp) 
+
+`cpt::systems::render<Drawable = cpt::components::drawable>(registry, options = cpt::begin_render_options::none)` updates the `cpt::components::node`'s position of all `cpt::components::drawable` and all `cpt::components::camera`. Then for each `cpt::components::camera`, begin rendering with specify options to the camera's target and then draw all drawables of the registry to this target with the camera's view.
+
+#### Usage
+
+A typical main loop looks like this (from main [Captal example](https://github.com/Alairion/captal-engine/blob/master/captal/main.cpp))
+
+```cpp
+    //The game engine will return true if there is at least one window opened.
+    //Run function will update all windows created within the engine and process their events.
+    //It also trigger on_update (each frame) and frame_per_second_update_signal (each second).
+    //It also keeps track of the elapsed time within two call of run().
+    //This function is usually be used for the main loop of your game.
+    while(cpt::engine::instance().run())
+    {
+        //Process window events
+        window->dispatch_events();
+
+        //Physics system will update objects' nodes based on value given by the physical world.
+        //Will call this system first so other systems will have the newest positions data.
+        cpt::systems::physics(world);
+
+        //Audio systems will update objects' and listener's position withing the audio world.
+        cpt::systems::audio(world);
+
+        //Render system will update all views within the world,
+        //and draw all drawable items to all render targets associated to the views,
+        //if the target effectively returns .
+        cpt::systems::render(world);
+
+        //Before executing work on the GPU, we first need to execute memory transfers that occured during the frame
+        cpt::engine::instance().submit_transfers();
+
+        //Submit rendering work to the GPU.
+        target->present();
+
+        //End frame system marks the end of the current frame.
+        //It will reset some states within the world to prepare it for a new frame.
+        cpt::systems::end_frame(world);
+    }
+```
 
 # Signals and slots
 
