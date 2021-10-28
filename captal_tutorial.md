@@ -478,15 +478,50 @@ All these types share a common part, they are optional-like containers of a Capt
 * `cpt::components::controller` holds a kinetic `cpt::physical_body` and is also a container of `cpt::physical_constraint`s (bound to the body and another external body).
 * `cpt::components::rigid_body` holds a `cpt::physical_body` and is also a container of `cpt::physical_shape`s (bound to the body).
 
-All these classes share a common interface
+All these classes share a common interface:
+* `attach(args...)`: construct in-place the attachment
+* `detach()`: destroy the attachment
+* `attachment()`: return a reference over the attachment
+* `has_attachment()`: return `true` if there is an attachment
+* `swap(other)`: swap attachment with another instance
+* `operator bool()`: same as `has_attachment()`
+* `operator*()`: same as `attachment()`
+* `operator->()`: same as `attachment()`
 
-#### 
+Specific to `cpt::components::drawable`:
+* `get<T>()`: get a reference on the active renderable alternative
+* `apply(func)`: visit the underlying variant (equivalent to `std::visit(func, x.attachment())`
+
+Specific to `cpt::components::controller`:
+* `attach_constraint(tag, body, args...)`: emplace a `cpt::physical_constraint`. The construction is done as if by calling `emplace_back(tag, attachment(), body, args...)`
+* `detach_constraint(it)`: remove a constraint from the controller
+* `detach_constraints()`: remove all constraints from the controller
+
+Specific to `cpt::components::rigid_body`:
+* `attach_shape(args...)`: emplace a `cpt::physical_shape`. The construction is done as if by calling `emplace_back(attachment(), args...)`
+* `detach_shape(it)`: remove a shape from the rigid body
+* `detach_shapes()`: remove all shapes from the rigid body
+
+Specific to both `cpt::components::rigid_body` and `cpt::components::controller`:
+* Most of `std::vector` interface: `[c][r]begin`, `[c][r]end`, capacity and size related functions, `operator[]`, `front`, `back` and `data`.
+
+#### Listener
+
+`cpt::components::listener` specifies which entity is the listener, the audio system (see below) uses the listener's node to move the engine listener. The listener's direction is not changed.
+
+#### Draw index
+
+`cpt::components::draw_index` contains a single `std::uint32_t` "index" that specifies its draw priority: the higher the index, the topmost the draw position. The `index_sorting` system uses this to sort the drawables of the registry.
 
 ### Systems
+
+
 
 # Signals and slots
 
 # Translation helpers
+
+# Tiled support
 
 # State stacks
 
