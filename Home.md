@@ -13,6 +13,10 @@ Here you will find the tutorials and documentation of Captal and its submodules.
 
 ## Tutorials
 
+### [Build and Installation](Build-and-Installation)
+
+How to build the engine.
+
 ### [Captal basics](captal_basics)
 
 The only tutorial you **must** read before any other. It introduce in more depth the different modules and things they share.
